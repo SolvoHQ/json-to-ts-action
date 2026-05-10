@@ -1,0 +1,72 @@
+name: Smoke test
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  smoke:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Convert JSON to TypeScript (step output)
+        id: ts
+        uses: ./
+        with:
+          json: '{"id": 42, "email": "ada@example.com"}'
+          mode: ts
+          root: User
+
+      - name: Assert TS output non-empty + correct shape
+        env:
+          CODE: ${{ steps.ts.outputs.code }}
+        run: |
+          echo "$CODE"
+          [ -n "$CODE" ] || { echo 'empty TS output'; exit 1; }
+          echo "$CODE" | grep -q 'interface User' || { echo 'expected `interface User`'; exit 1; }
+
+      - name: Convert to TS type alias
+        id: ts_type
+        uses: ./
+        with:
+          json: '{"id": 42}'
+          mode: ts
+          type: 'true'
+          root: User
+
+      - name: Assert type alias output
+        env:
+          CODE: ${{ steps.ts_type.outputs.code }}
+        run: |
+          echo "$CODE"
+          echo "$CODE" | grep -q 'type User' || { echo 'expected `type User`'; exit 1; }
+
+      - name: Convert to Zod (write to output-path)
+        uses: ./
+        with:
+          json: '{"id": 42, "email": "ada@example.com"}'
+          mode: zod
+          root: User
+          output-path: out/user.zod.ts
+
+      - name: Assert Zod file written
+        run: |
+          test -s out/user.zod.ts
+          cat out/user.zod.ts
+          grep -q 'z.object' out/user.zod.ts
+
+      - name: Convert to Valibot
+        uses: ./
+        with:
+          json: '{"id": 42, "email": "ada@example.com"}'
+          mode: valibot
+          root: User
+          output-path: out/user.valibot.ts
+
+      - name: Assert Valibot file written
+        run: |
+          test -s out/user.valibot.ts
+          cat out/user.valibot.ts
+          grep -q 'v.object' out/user.valibot.ts

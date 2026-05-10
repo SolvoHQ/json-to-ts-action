@@ -1,0 +1,47 @@
+name: 'JSON to TypeScript, Zod, or Valibot'
+description: 'Convert a JSON sample into a TypeScript interface, Zod schema, or Valibot schema. Composite action, no Node setup, ~1s cold start.'
+author: 'SolvoHQ'
+branding:
+  icon: 'code'
+  color: 'blue'
+inputs:
+  json:
+    description: 'JSON sample to convert (string).'
+    required: true
+  mode:
+    description: 'Output target. One of: ts | zod | valibot.'
+    required: false
+    default: 'ts'
+  root:
+    description: 'Name of the root interface / type alias / schema in the output.'
+    required: false
+    default: 'Root'
+  type:
+    description: 'TS mode only — when true, emit a `type` alias instead of an `interface`.'
+    required: false
+    default: 'false'
+  output-path:
+    description: 'Path inside the workspace to write the generated code to. If unset, the code is exposed as the `code` step output instead.'
+    required: false
+    default: ''
+  api-url:
+    description: 'Override the API endpoint.'
+    required: false
+    default: 'https://json-to-ts-app.netlify.app/api/convert'
+outputs:
+  code:
+    description: 'Generated code. Populated only when output-path is unset.'
+    value: ${{ steps.convert.outputs.code }}
+runs:
+  using: 'composite'
+  steps:
+    - id: convert
+      shell: bash
+      env:
+        INPUT_JSON: ${{ inputs.json }}
+        INPUT_MODE: ${{ inputs.mode }}
+        INPUT_ROOT: ${{ inputs.root }}
+        INPUT_TYPE: ${{ inputs.type }}
+        INPUT_OUTPUT_PATH: ${{ inputs.output-path }}
+        INPUT_API_URL: ${{ inputs.api-url }}
+      run: ${{ github.action_path }}/run.sh
